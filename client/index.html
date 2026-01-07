@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SLOT RPG | Quest for Fortune</title>
+    <!-- Press Start 2P - authentic pixel font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Pixel art dungeon background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                /* Stone brick pattern */
+                repeating-linear-gradient(
+                    0deg,
+                    transparent 0px,
+                    transparent 31px,
+                    #12121f 31px,
+                    #12121f 32px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0px,
+                    transparent 63px,
+                    #12121f 63px,
+                    #12121f 64px
+                ),
+                /* Offset bricks */
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0px,
+                    transparent 31px,
+                    #0f0f1a 31px,
+                    #0f0f1a 32px
+                );
+            background-size: 64px 32px;
+            opacity: 0.6;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Torch glow effects */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse 300px 400px at 10% 30%, rgba(255, 147, 41, 0.15) 0%, transparent 70%),
+                radial-gradient(ellipse 300px 400px at 90% 30%, rgba(255, 147, 41, 0.15) 0%, transparent 70%),
+                radial-gradient(ellipse 400px 300px at 50% 100%, rgba(139, 69, 19, 0.2) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+            animation: torchFlicker 3s ease-in-out infinite alternate;
+        }
+        
+        @keyframes torchFlicker {
+            0%, 100% { opacity: 1; }
+            25% { opacity: 0.9; }
+            50% { opacity: 1; }
+            75% { opacity: 0.85; }
+        }
+        
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            overflow: hidden;
+            z-index: 1;
+            /* Pixel-perfect border frame */
+            border: 8px solid #3d2817;
+            outline: 4px solid #5c3d21;
+            box-shadow: 
+                inset 0 0 0 4px #2a1a0f,
+                0 0 0 8px #1a1a2e,
+                0 8px 32px rgba(0, 0, 0, 0.8),
+                0 0 60px rgba(255, 147, 41, 0.1);
+            background: #16213e;
+        }
+        
+        /* Main wrapper for game + character panel */
+        #game-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            z-index: 1;
+        }
+        
+        /* Right side container for character + description */
+        #character-side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        /* Character panel - outside game */
+        #character-panel {
+            width: 180px;
+            height: 280px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1a 100%);
+            border: 6px solid #3d2817;
+            outline: 3px solid #5c3d21;
+            box-shadow: 
+                inset 0 0 0 3px #2a1a0f,
+                0 8px 24px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 10px;
+            position: relative;
+        }
+        
+        #character-panel::before {
+            content: 'HERO';
+            position: absolute;
+            top: -12px;
+            background: #2d1f14;
+            padding: 4px 16px;
+            border: 2px solid #8b5a2b;
+            font-size: 10px;
+            color: #ffd700;
+            text-shadow: 1px 1px 0 #000;
+        }
+        
+        #character-display {
+            width: 150px;
+            height: 150px;
+            margin-top: 10px;
+            border: 3px solid #5c3d21;
+            background: #0a0a12;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        #character-sprite {
+            width: 140px;
+            height: 140px;
+            object-fit: contain;
+            image-rendering: pixelated;
+        }
+        
+        #character-name {
+            color: #ffd700;
+            font-size: 12px;
+            margin-top: 15px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        #character-controls {
+            display: flex;
+            gap: 30px;
+            margin-top: 15px;
+        }
+        
+        .char-arrow {
+            font-size: 20px;
+            color: #8b5a2b;
+            cursor: pointer;
+            transition: color 0.1s, transform 0.1s;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        .char-arrow:hover {
+            color: #ffd700;
+            transform: scale(1.2);
+        }
+        
+        /* Character ability description box */
+        #character-description {
+            width: 180px;
+            margin-top: 15px;
+            padding: 12px;
+            background: linear-gradient(180deg, #2d1f14 0%, #1a1209 100%);
+            border: 3px solid #8b5a2b;
+            box-shadow: 
+                inset 0 0 10px rgba(255, 147, 41, 0.1),
+                0 4px 12px rgba(0, 0, 0, 0.6);
+            position: relative;
+        }
+        
+        #character-description::before {
+            content: '🔥 ABILITY';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2d1f14;
+            padding: 2px 10px;
+            font-size: 7px;
+            color: #ff9329;
+            border: 2px solid #8b5a2b;
+            white-space: nowrap;
+        }
+        
+        #character-description p {
+            color: #e0c080;
+            font-size: 8px;
+            line-height: 1.6;
+            text-align: center;
+            text-shadow: 1px 1px 0 #000;
+        }
+        
+        /* Corner decorations - wooden frame style */
+        #game-container::before,
+        #game-container::after {
+            content: '◆';
+            position: absolute;
+            font-size: 16px;
+            color: #8b5a2b;
+            text-shadow: 2px 2px 0 #2a1a0f;
+            z-index: 10;
+        }
+        
+        #game-container::before {
+            top: -4px;
+            left: -4px;
+        }
+        
+        #game-container::after {
+            top: -4px;
+            right: -4px;
+        }
+        
+        /* Loading indicator - RPG style */
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffd700;
+            font-size: 12px;
+            z-index: 100;
+            text-shadow: 
+                2px 2px 0 #8b4513,
+                0 0 10px rgba(255, 215, 0, 0.5);
+            animation: textBlink 1s steps(2) infinite;
+            text-align: center;
+        }
+        
+        @keyframes textBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        #loading.hidden {
+            display: none;
+        }
+        
+        /* Pixel spinner - sword icon rotating */
+        #loading::after {
+            content: '⚔';
+            display: block;
+            font-size: 32px;
+            margin: 20px auto 0;
+            animation: spinSword 1s steps(8) infinite;
+        }
+        
+        @keyframes spinSword {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Error overlay - RPG dialog box style */
+        #error-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 20, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+        
+        #error-overlay.visible {
+            display: flex;
+        }
+        
+        #error-message {
+            color: #ff6b6b;
+            text-align: center;
+            padding: 32px 48px;
+            background: #1a1a2e;
+            border: 4px solid #ff6b6b;
+            box-shadow: 
+                inset 0 0 0 2px #0f0f1a,
+                8px 8px 0 rgba(0, 0, 0, 0.5);
+        }
+        
+        #error-message h2 {
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #ff6b6b;
+            text-shadow: 2px 2px 0 #4a0000;
+        }
+        
+        #error-message p {
+            color: #a0a0a0;
+            margin: 12px 0;
+            font-size: 8px;
+            line-height: 1.8;
+        }
+        
+        #error-message button {
+            margin-top: 24px;
+            padding: 12px 32px;
+            font-size: 10px;
+            font-family: 'Press Start 2P', monospace;
+            cursor: pointer;
+            background: #2d5a27;
+            border: 4px solid #4a8c3f;
+            color: #98fb98;
+            text-transform: uppercase;
+            transition: all 0.1s steps(2);
+            box-shadow: 4px 4px 0 #1a3517;
+        }
+        
+        #error-message button:hover {
+            background: #3d7a37;
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 #1a3517;
+        }
+        
+        #error-message button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 #1a3517;
+        }
+        
+        /* Scanline effect for retro feel */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.1) 0px,
+                rgba(0, 0, 0, 0.1) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+    <div id="game-wrapper">
+        <div id="game-container">
+            <div id="loading">LOADING QUEST...</div>
+            <div id="error-overlay">
+                <div id="error-message">
+                    <h2>☠ CONNECTION LOST ☠</h2>
+                    <p>The tavern server is unreachable!</p>
+                    <p>Ensure the server runs on port 3000.</p>
+                    <button onclick="location.reload()">TRY AGAIN</button>
+                </div>
+            </div>
+        </div>
+        <div id="character-side">
+            <div id="character-panel">
+                <div id="character-display">
+                    <img id="character-sprite" src="assets/characters/wizard.png" alt="Hero">
+                </div>
+                <div id="character-name">Wizard</div>
+                <div id="character-controls">
+                    <span class="char-arrow" id="prev-char">◀</span>
+                    <span class="char-arrow" id="next-char">▶</span>
+                </div>
+            </div>
+            <div id="character-description">
+                <p>Bonuses shoot a fireball and explode an area of the slot!</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Phaser 3 from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+    
+    <!-- Game modules -->
+    <script type="module" src="js/main.js"></script>
+    
+    <!-- Character panel animation -->
+    <script>
+        // Character definitions
+        const characters = [
+            {
+                id: 'wizard',
+                name: 'Wizard',
+                sprite: 'assets/characters/wizard.png',
+                frameWidth: 381,
+                frameHeight: 344,
+                cols: 6,
+                totalFrames: 36,
+                description: 'Bonuses shoot a fireball and explode an area of the slot!'
+            },
+            {
+                id: 'warrior',
+                name: 'Warrior',
+                sprite: null, // No sprite yet - will show placeholder
+                color: '#e74c3c',
+                description: 'Bonuses trigger a sword slash across a row!'
+            },
+            {
+                id: 'rogue',
+                name: 'Rogue',
+                sprite: null,
+                color: '#2ecc71',
+                description: 'Bonuses steal extra coins from the treasure!'
+            }
+        ];
+        
+        let currentCharIndex = 0;
+        let animationInterval = null;
+        let currentFrame = 0;
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = 140;
+        canvas.height = 140;
+        canvas.id = 'character-sprite';
+        const ctx = canvas.getContext('2d');
+        
+        const nameEl = document.getElementById('character-name');
+        const descEl = document.querySelector('#character-description p');
+        const displayEl = document.getElementById('character-display');
+        
+        // Replace img with canvas
+        const spriteEl = document.getElementById('character-sprite');
+        spriteEl.replaceWith(canvas);
+        
+        function loadCharacter(index) {
+            const char = characters[index];
+            currentFrame = 0;
+            
+            // Clear previous animation
+            if (animationInterval) {
+                clearInterval(animationInterval);
+                animationInterval = null;
+            }
+            
+            // Update name and description
+            nameEl.textContent = char.name;
+            descEl.textContent = char.description;
+            
+            // Save selection
+            localStorage.setItem('selectedCharacter', char.id);
+            
+            if (char.sprite) {
+                // Load and animate sprite sheet
+                const img = new Image();
+                img.src = char.sprite;
+                img.onload = () => {
+                    function animate() {
+                        const col = currentFrame % char.cols;
+                        const row = Math.floor(currentFrame / char.cols);
+                        
+                        ctx.clearRect(0, 0, 140, 140);
+                        ctx.drawImage(
+                            img,
+                            col * char.frameWidth,
+                            row * char.frameHeight,
+                            char.frameWidth,
+                            char.frameHeight,
+                            0, 0, 140, 140
+                        );
+                        
+                        currentFrame = (currentFrame + 1) % char.totalFrames;
+                    }
+                    animate();
+                    animationInterval = setInterval(animate, 100);
+                };
+            } else {
+                // Draw placeholder
+                ctx.clearRect(0, 0, 140, 140);
+                ctx.fillStyle = char.color || '#888';
+                ctx.fillRect(20, 30, 100, 90);
+                ctx.fillStyle = '#ffd8b1';
+                ctx.beginPath();
+                ctx.arc(70, 40, 25, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.font = '12px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillText('NO', 70, 85);
+                ctx.fillText('SPRITE', 70, 100);
+            }
+        }
+        
+        // Arrow click handlers
+        document.getElementById('prev-char').addEventListener('click', () => {
+            currentCharIndex = (currentCharIndex - 1 + characters.length) % characters.length;
+            loadCharacter(currentCharIndex);
+        });
+        
+        document.getElementById('next-char').addEventListener('click', () => {
+            currentCharIndex = (currentCharIndex + 1) % characters.length;
+            loadCharacter(currentCharIndex);
+        });
+        
+        // Load saved character or default
+        const savedChar = localStorage.getItem('selectedCharacter');
+        if (savedChar) {
+            const idx = characters.findIndex(c => c.id === savedChar);
+            if (idx !== -1) currentCharIndex = idx;
+        }
+        loadCharacter(currentCharIndex);
+    </script>
+</body>
+</html>
